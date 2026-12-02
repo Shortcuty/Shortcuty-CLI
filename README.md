@@ -181,9 +181,21 @@ the server's suggested filename.
 |---|---|
 | `--output PATH`, `-o PATH` | Choose an output path; its parent directory must exist. |
 | `--force` | Allow overwriting the output file. |
+| `--compatibility` | Opt in to lowering the declared minimum client version (1 MiB limit). |
 | `--timeout SECONDS` | Signing read timeout; default: **300 seconds**. |
 
 **Overwrite warning:** `--force` can replace an existing file, including the input.
+
+Strict signing is the default. To explicitly allow the server to lower the declared minimum client version:
+
+```bash
+shortcuty sign "My Shortcut.shortcut" --compatibility
+```
+
+Compatibility mode accepts unsigned files up to 1 MiB (1,048,576 bytes).
+Successful signing does not guarantee runtime compatibility or convert newer actions into older equivalents.
+Test the signed workflow on the intended device before distribution. There is no automatic fallback.
+Warnings go to stderr, including with `--json`. Checksum and atomic download protections remain active.
 
 See the [Signing API documentation](https://github.com/Shortcuty/Signing-Server-API-Documentation)
 for API details.

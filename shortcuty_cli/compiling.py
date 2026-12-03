@@ -14,7 +14,7 @@ import tempfile
 
 import requests
 
-COMPILER_URL = "https://compile.shortcuty.app/api/v1/compile"
+COMPILER_URL = "https://studio.shortcuty.app/api/v1/compiler/compile"
 KEY_ENV = "SHORTCUTY_COMPILER_TOKEN"
 MAX_BODY = 1024 * 1024
 MAX_FILE = 256 * 1024

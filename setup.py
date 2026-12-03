@@ -8,12 +8,14 @@ with open("requirements.txt", "r", encoding="utf-8") as fh:
 
 setup(
     name="shortcuty-cli",
-    version="1.2.0",
+    version="1.3.0rc1",
     author="Shortcuty",
     description="Command-line interface for the Shortcuty Creator API",
     long_description=long_description,
     long_description_content_type="text/markdown",
     packages=find_packages(exclude=("tests", "tests.*")),
+    package_data={"shortcuty_cli": ["resources/*.md", "resources/examples/*.shortcuty",
+                                     "resources/examples/recipe/*.shortcuty"]},
     classifiers=[
         "Development Status :: 4 - Beta",
         "Intended Audience :: Developers",

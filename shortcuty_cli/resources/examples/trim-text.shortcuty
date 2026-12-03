@@ -1,0 +1,4 @@
+shortcut "Trim Text":
+    message = input.ask(prompt: "Text to clean up", type: "Text")
+    clean = trim(message)
+    show(clean)

@@ -1,0 +1,3 @@
+shortcut "City Loop":
+    for city in ["Dayton", "Columbus", "Cincinnati"]:
+        show(city)

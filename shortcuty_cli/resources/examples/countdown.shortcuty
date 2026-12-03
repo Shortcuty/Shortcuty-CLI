@@ -1,0 +1,4 @@
+shortcut "Countdown":
+    for number in [3, 2, 1]:
+        show(number)
+    alert("Go!")

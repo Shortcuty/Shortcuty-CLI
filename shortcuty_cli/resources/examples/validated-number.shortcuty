@@ -1,0 +1,3 @@
+shortcut "Validated Number":
+    score = input.number("Battery threshold", range: 0...100)
+    show(score)

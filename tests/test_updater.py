@@ -14,7 +14,8 @@ from tests.support import OfflineTest, response
 class UpdaterTests(OfflineTest):
     def test_version_source_exists_in_repository_and_is_not_executed(self):
         reply = response(content=b'__version__ = "1.2.3"\nraise RuntimeError("must never execute")')
-        with patch("shortcuty_cli.updater.requests.get", return_value=reply) as get:
+        with patch("shortcuty_cli.updater.requests.get", return_value=reply) as get, \
+                patch("shortcuty_cli.updater.get_current_version", return_value="1.2.0"):
             result = updater.check_for_updates()
         self.assertEqual(result["version"], "1.2.3")
         self.assertTrue(get.call_args.args[0].endswith("/shortcuty_cli/__init__.py"))

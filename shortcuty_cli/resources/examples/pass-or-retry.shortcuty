@@ -1,0 +1,6 @@
+shortcut "Pass Or Retry":
+    score = input.number("Score", range: 0...100)
+    if score >= 70:
+        alert("Passing")
+    else:
+        alert("Keep practicing")

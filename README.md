@@ -36,6 +36,19 @@ shortcuty --help
 
 You should see the CLI help menu. If you get a "command not found" error, make sure the Python scripts directory is in your PATH.
 
+## Compile Shortcuty Script
+
+Export your Shortcuty account API key as SHORTCUTY_API_KEY (or use SHORTCUTY_COMPILER_TOKEN for compiler commands only).
+
+~~~sh
+shortcuty docs
+shortcuty docs --example greeting > greeting.shortcuty
+shortcuty check greeting.shortcuty
+shortcuty compile greeting.shortcuty -o greeting.shortcut
+~~~
+
+Docs and examples are available offline. Check and compile send the entry file and its imports (or the files embedded in a project manifest) to Shortcuty over HTTPS. The output is unsigned; you can sign it with the existing sign command.
+
 ## Configuration
 
 The CLI supports multiple ways to provide your API key:

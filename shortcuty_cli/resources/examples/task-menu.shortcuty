@@ -1,0 +1,6 @@
+shortcut "Task Menu":
+    menu("Pick a task"):
+        case "Read":
+            show("Read for 10 minutes")
+        case "Walk":
+            show("Take a short walk")

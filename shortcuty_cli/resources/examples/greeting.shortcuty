@@ -1,0 +1,3 @@
+shortcut "Greeting":
+    name = input.ask(prompt: "What is your name?", type: "Text")
+    show("Hello, \(name)!")

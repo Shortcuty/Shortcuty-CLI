@@ -1,3 +1,5 @@
 include requirements.txt
 include CHANGELOG.md
 recursive-include tests *.py
+
+recursive-include shortcuty_cli/resources *.md *.shortcuty

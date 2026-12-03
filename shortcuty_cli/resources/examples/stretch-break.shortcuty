@@ -1,0 +1,3 @@
+shortcut "Stretch Break":
+    repeat 3:
+        show("Stretch break")

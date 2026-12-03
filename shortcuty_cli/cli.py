@@ -2,9 +2,14 @@
 
 import functools
 import math
+import pkgutil
+
 import click
 from shortcuty_cli.api_client import ShortcutyAPIClient, ShortcutyAPIError, validate_image_file
 from shortcuty_cli.config import get_api_key
+from shortcuty_cli.compiling import (
+    CompilerError, output_path, project_request, request_compile, token_from_env, write_artifact,
+)
 from shortcuty_cli.signing import sign_shortcut
 from shortcuty_cli import __version__
 from shortcuty_cli.formatters import format_json
@@ -73,9 +78,11 @@ def cli(ctx, api_key, json_output, no_check_updates, timeout, body_format):
     api_key = get_api_key(api_key)
     ctx.obj["api_key"] = api_key
     ctx.obj["json_output"] = json_output
-    ctx.obj["client"] = ShortcutyAPIClient(api_key=api_key, timeout=timeout, body_format=body_format)
+    ctx.obj["timeout"] = timeout
     ctx.obj["no_check_updates"] = no_check_updates
-    ctx.call_on_close(ctx.obj["client"].close)
+    if ctx.invoked_subcommand not in ("check", "compile", "docs"):
+        ctx.obj["client"] = ShortcutyAPIClient(api_key=api_key, timeout=timeout, body_format=body_format)
+        ctx.call_on_close(ctx.obj["client"].close)
     
 
 
@@ -84,7 +91,7 @@ def cli(ctx, api_key, json_output, no_check_updates, timeout, body_format):
 def automatic_update_check(ctx, result, **kwargs):
     """Check after successful commands; keep help, signing and JSON offline/clean."""
     if (not ctx.obj["no_check_updates"] and not ctx.obj["json_output"]
-            and ctx.invoked_subcommand not in ("sign", "check-updates", "cli-update")
+            and ctx.invoked_subcommand not in ("sign", "check", "compile", "docs", "check-updates", "cli-update")
             and should_check_updates()):
         try:
             update_info = check_for_updates()
@@ -321,6 +328,91 @@ def sign(ctx, file, output, force, timeout, compatibility):
         click.echo(format_json(result) if ctx.obj["json_output"] else "Signed shortcut saved to " + result["output"])
     except ShortcutyAPIError as error:
         raise click.ClickException(str(error)) from None
+
+
+def _echo_diagnostics(diagnostics):
+    def location(span):
+        start = span.get("start", {})
+        if not span.get("file"):
+            return ""
+        return "{}:{}:{}: ".format(span["file"], start.get("line", 1), start.get("column", 1))
+
+    for item in diagnostics:
+        code = " [{}]".format(item["code"]) if item.get("code") else ""
+        click.echo("{}{}: {}{}".format(location(item["range"]), item["severity"], item["message"], code), err=True)
+        for related in item.get("related", ()):
+            click.echo("{}note: {}".format(location(related["range"]), related["message"]), err=True)
+
+
+def _run_compile(ctx, source, mode, output=None, force=False):
+    machine = ctx.obj["json_output"]
+    try:
+        key = token_from_env(ctx.obj["api_key"])
+        entry, payload, inputs = project_request(source, mode)
+        destination = output_path(output, entry, inputs, force) if mode == "compile" else None
+        result, artifact = request_compile(payload, key, mode, ctx.obj["timeout"])
+        if destination is not None:
+            write_artifact(destination, artifact, force)
+            result["output"] = str(destination)
+            result["signed"] = False
+    except CompilerError as error:
+        if machine:
+            click.echo(format_json({"ok": False, "code": error.code, "error": str(error),
+                                    "diagnostics": error.diagnostics}))
+            ctx.exit(1)
+        _echo_diagnostics(error.diagnostics)
+        raise click.ClickException(str(error)) from None
+    if machine:
+        click.echo(format_json(result))
+    else:
+        _echo_diagnostics(result["diagnostics"])
+        if destination is None:
+            click.echo("Checked {} ({} actions).".format(entry, result["action_count"]))
+        else:
+            click.echo("Compiled {} (unsigned, {} actions).".format(destination, result["action_count"]))
+
+
+@cli.command("check")
+@click.argument("source", type=click.Path(path_type=str))
+@click.pass_context
+def check_source(ctx, source):
+    """Check a Shortcuty Script file or project using the Shortcuty compiler."""
+    _run_compile(ctx, source, "check")
+
+
+@cli.command("compile")
+@click.argument("source", type=click.Path(path_type=str))
+@click.option("--output", "-o", type=click.Path(dir_okay=False),
+              help="Output .shortcut path (default: entry name in this directory).")
+@click.option("--force", is_flag=True, help="Replace an existing output file.")
+@click.pass_context
+def compile_source(ctx, source, output, force):
+    """Compile a Shortcuty Script file or project to an unsigned shortcut."""
+    _run_compile(ctx, source, "compile", output, force)
+
+
+EXAMPLE_FILES = (
+    "hello", "greeting", "pass-or-retry", "city-loop", "filtered-loop", "countdown",
+    "stretch-break", "task-menu", "validated-number", "trim-text", "open-link",
+    "save-note", "recipe/Main", "recipe/math",
+)
+
+
+@cli.command("docs")
+@click.option("--list-examples", is_flag=True, help="List the bundled example files.")
+@click.option("--example", type=click.Choice(EXAMPLE_FILES), help="Print one example as source.")
+def compiler_docs(list_examples, example):
+    """Read the bundled Shortcuty Script guide and examples offline."""
+    if example and list_examples:
+        raise click.UsageError("Choose --example or --list-examples, not both.")
+    if list_examples:
+        click.echo("\n".join(EXAMPLE_FILES))
+        return
+    path = "resources/examples/" + example + ".shortcuty" if example else "resources/language.md"
+    raw = pkgutil.get_data("shortcuty_cli", path)
+    if raw is None:
+        raise click.ClickException("The installed language documentation is missing.")
+    click.echo(raw.decode("utf-8"), nl=False)
 
 
 @cli.command()

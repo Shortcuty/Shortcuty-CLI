@@ -1,0 +1,2 @@
+def multiplier(original: Number, desired: Number) -> Number:
+    return desired / original

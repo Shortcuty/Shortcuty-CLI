@@ -1,0 +1,7 @@
+import "math.shortcuty" as recipe
+
+shortcut "Recipe Scaler":
+    original = input.number("Original servings", range: 1...100)
+    desired = input.number("Desired servings", range: 1...100)
+    scale = recipe.multiplier(original, desired)
+    show(scale)

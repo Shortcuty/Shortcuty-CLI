@@ -21,7 +21,7 @@ A command-line interface for managing shortcuts via the Shortcuty Creator API v1
 ## Installation
 
 ```sh
-python -m pip install --upgrade https://github.com/Shortcuty/Shortcuty-CLI/releases/download/v1.3.2/shortcuty_cli-1.3.2-py3-none-any.whl
+python -m pip install --upgrade https://github.com/Shortcuty/Shortcuty-CLI/releases/download/v1.3.3/shortcuty_cli-1.3.3-py3-none-any.whl
 ```
 
 ### Verify Installation
@@ -289,3 +289,17 @@ Python 3.8 and 3.12, including Windows and macOS.
 
 For detailed API documentation, see the [Shortcuty API Documentation](https://github.com/Shortcuty/ShortcutyDocs).
 
+
+### Large projects
+
+Use the background compiler for projects that exceed the normal compile limits:
+
+    shortcuty compile Main.shortcuty --large -o Main.shortcut
+    shortcuty check Main.shortcuty --large
+
+The CLI prints a job ID. If you disconnect, use it to retrieve the result or cancel the job:
+
+    shortcuty compiler-job JOB_ID -o Main.shortcut
+    shortcuty compiler-job JOB_ID --cancel
+
+The background queue has no per-job time limit. It accepts one active job per account. Memory, source-size, expansion, output size, and 60,000-action limits still apply. A finished result is available for up to 15 minutes; download it promptly.

@@ -11,6 +11,7 @@ import posixpath
 import re
 import stat
 import tempfile
+import time
 
 import requests
 
@@ -20,6 +21,14 @@ MAX_BODY = 1024 * 1024
 MAX_FILE = 256 * 1024
 MAX_ARTIFACT = 2 * 1024 * 1024
 MAX_REPLY = 4 * 1024 * 1024
+MAX_ACTIONS = 20_000
+LARGE_BODY = 8 * 1024 * 1024
+LARGE_FILE = 4 * 1024 * 1024
+LARGE_ARTIFACT = 12 * 1024 * 1024
+LARGE_REPLY = 17 * 1024 * 1024
+LARGE_ACTIONS = 60_000
+JOBS_URL = "https://studio.shortcuty.app/api/v1/compiler/jobs"
+JOB_ID = re.compile(r'[a-f0-9]{32}')
 EXTENSIONS = (".shortcuty", ".shortcutscript")
 SEGMENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_. -]{0,79}")
 IMPORT = re.compile(r'\s*import[ \t]+"([^"\\]+)"(?:[ \t]+as[ \t]+[A-Za-z_][A-Za-z0-9_]*)?[ \t]*(?:#[^\n]*)?')
@@ -149,12 +158,12 @@ def _imports(source):
             i += 1
 
 
-def _register(group, name, contents, seen, count_limit, modules=None):
+def _register(group, name, contents, seen, count_limit, modules=None, *, maximum=MAX_FILE):
     _portable(name)
     if not isinstance(contents, str):
         raise CompilerError("Project source and asset contents must be UTF-8 text.", "invalid_project")
-    if len(group) >= count_limit or len(contents.encode("utf-8")) > MAX_FILE:
-        raise CompilerError("Projects support 32 source files, 16 text assets and 256 KiB per file.",
+    if len(group) >= count_limit or len(contents.encode("utf-8")) > maximum:
+        raise CompilerError(f"Projects support 32 source files, 16 text assets and {maximum:,} bytes per file.",
                             "request_too_large")
     if name.casefold() in seen:
         raise CompilerError("Project paths must be unique, ignoring case.", "invalid_project")
@@ -179,8 +188,8 @@ def _unique_pairs(pairs):
     return result
 
 
-def _manifest(path):
-    body = json.loads(_read_text(path, MAX_BODY), object_pairs_hook=_unique_pairs)
+def _manifest(path, *, file_limit=MAX_FILE, body_limit=MAX_BODY):
+    body = json.loads(_read_text(path, body_limit), object_pairs_hook=_unique_pairs)
     project = body.get("project") if isinstance(body, dict) else None
     if not isinstance(project, dict) or not isinstance(project.get("files"), list):
         raise CompilerError("Expected a Shortcuty project with a list of embedded files.", "invalid_project")
@@ -196,17 +205,17 @@ def _manifest(path):
             continue
         name = item.get("name")
         if kind == "script":
-            _register(files, name, item.get("contents", ""), seen, 32, modules)
+            _register(files, name, item.get("contents", ""), seen, 32, modules, maximum=file_limit)
             if item.get("id") == entry_id:
                 entries.append(name)
         else:
-            _register(assets, name, item.get("contents", ""), seen, 16)
+            _register(assets, name, item.get("contents", ""), seen, 16, maximum=file_limit)
     if len(entries) != 1:
         raise CompilerError("Choose one entry script in the project manifest.", "invalid_project")
     return entries[0], files, assets, {path.resolve()}
 
 
-def _file_project(path):
+def _file_project(path, *, file_limit=MAX_FILE):
     root = path.absolute().parent.resolve()
     entry = _portable(path.name)
     files, seen, modules, inputs = {}, set(), set(), set()
@@ -216,8 +225,8 @@ def _file_project(path):
         if name in files:
             continue
         source_file = _project_file(root, name)
-        contents = _read_text(source_file, MAX_FILE, root=root)
-        _register(files, name, contents, seen, 32, modules)
+        contents = _read_text(source_file, file_limit, root=root)
+        _register(files, name, contents, seen, 32, modules, maximum=file_limit)
         inputs.add(source_file.resolve())
         for raw_import in dict.fromkeys(_imports(contents)):
             if raw_import.startswith("/"):
@@ -238,7 +247,8 @@ def _file_project(path):
     return entry, files, {}, inputs
 
 
-def project_request(path, mode):
+def project_request(path, mode, *, large=False):
+    file_limit, body_limit = (LARGE_FILE,LARGE_BODY) if large else (MAX_FILE,MAX_BODY)
     try:
         path = Path(path)
         if path.is_symlink():
@@ -246,9 +256,9 @@ def project_request(path, mode):
         if path.is_dir():
             path = path / "Shortcuty.shortcutyproj"
         if path.suffix == ".shortcutyproj":
-            entry, files, assets, inputs = _manifest(path)
+            entry, files, assets, inputs = _manifest(path, file_limit=file_limit, body_limit=body_limit)
         elif path.suffix in EXTENSIONS:
-            entry, files, assets, inputs = _file_project(path)
+            entry, files, assets, inputs = _file_project(path, file_limit=file_limit)
         else:
             raise CompilerError("Pass a .shortcuty, .shortcutscript, .shortcutyproj, or project folder.",
                                 "invalid_project")
@@ -261,8 +271,8 @@ def project_request(path, mode):
     except (ValueError, RecursionError):
         raise CompilerError("The project manifest or source text is not valid UTF-8 project data.",
                             "invalid_project") from None
-    if len(raw) > MAX_BODY:
-        raise CompilerError("The compiler request exceeds 1 MiB.", "request_too_large")
+    if len(raw) > body_limit:
+        raise CompilerError("The compiler request exceeds the size limit.", "request_too_large")
     return entry, raw, inputs
 
 
@@ -311,10 +321,10 @@ def _diagnostics(body, token):
     return result
 
 
-def _bounded_json(response):
+def _bounded_json(response, maximum=MAX_REPLY):
     body = bytearray()
     for chunk in response.iter_content(65536):
-        if len(body) + len(chunk) > MAX_REPLY:
+        if len(body) + len(chunk) > maximum:
             raise CompilerError("The compiler returned an oversized response.", "invalid_response")
         body.extend(chunk)
     try:
@@ -358,6 +368,10 @@ def request_compile(raw, key, mode, timeout=60):
         raise CompilerError("The Shortcuty compiler timed out. Try again.", "timeout") from None
     except requests.RequestException:
         raise CompilerError("Could not reach the Shortcuty compiler. Check your internet connection.", "connection_error") from None
+    return _decode_compile(status,body,key,mode)
+
+
+def _decode_compile(status,body,key,mode,*, large=False):
     diagnostics = _diagnostics(body, key)
     if status != 200:
         message = "The compiler could not build this project." if status == 422 else "The compiler rejected this project."
@@ -366,7 +380,7 @@ def request_compile(raw, key, mode, timeout=60):
             code = "compile_failed" if status == 422 else "invalid_request"
         raise CompilerError(message, code, diagnostics)
     count = body.get("action_count")
-    if body.get("ok") is not True or type(count) is not int or not 0 <= count <= 10000:
+    if body.get("ok") is not True or type(count) is not int or not 0 <= count <= (LARGE_ACTIONS if large else MAX_ACTIONS):
         raise CompilerError("The compiler returned an invalid result.", "invalid_response")
     metadata = {"ok": True, "compiler_version": _text(body.get("compiler_version"), key, 80),
                 "action_count": count, "diagnostics": diagnostics}
@@ -380,11 +394,11 @@ def request_compile(raw, key, mode, timeout=60):
         raise CompilerError("The compiler did not return an unsigned Shortcuts file.", "invalid_response")
     try:
         data = base64.b64decode(artifact["content_base64"], validate=True)
-        if len(data) > MAX_ARTIFACT or not data.startswith(b"bplist00"):
+        if len(data) > (LARGE_ARTIFACT if large else MAX_ARTIFACT) or not data.startswith(b"bplist00"):
             raise ValueError
         sha256 = hashlib.sha256(data).hexdigest()
         expected = artifact.get("sha256")
-        if ("sha256" in artifact and (not isinstance(expected, str) or
+        if ((large or "sha256" in artifact) and (not isinstance(expected, str) or
                 not re.fullmatch("[a-f0-9]{64}", expected) or not hmac.compare_digest(expected, sha256))):
             raise ValueError
         workflow = plistlib.loads(data)
@@ -394,6 +408,83 @@ def request_compile(raw, key, mode, timeout=60):
         raise CompilerError("The compiler returned an invalid or corrupted Shortcuts file.", "invalid_artifact") from None
     metadata["sha256"] = sha256
     return metadata, data
+
+
+def _job_request(method, key, job_id=None, *, data=None, result=False, timeout=30):
+    suffix=''
+    if job_id is not None:
+        if not JOB_ID.fullmatch(job_id):
+            raise CompilerError("Enter a valid compiler job ID.","invalid_job")
+        suffix="/"+job_id+("/result" if result else "")
+    headers={"Authorization":"Bearer "+key,"Accept":"application/json","Accept-Encoding":"identity"}
+    if data is not None:
+        headers["Content-Type"]="application/json"
+    try:
+        with requests.Session() as session:
+            session.trust_env=False
+            with session.request(method,JOBS_URL+suffix,data=data,headers=headers,
+                                 timeout=(10,min(60,timeout)),allow_redirects=False,stream=True) as response:
+                status=response.status_code
+                errors={401:("unauthorized","Shortcuty refused the compiler API key."),
+                        403:("forbidden","This API key does not have compiler access."),
+                        404:("job_not_found","The large compiler job or endpoint is unavailable."),
+                        413:("request_too_large","The project exceeds the large compiler request limit."),
+                        429:("rate_limited","The large compiler is busy. Try again shortly."),
+                        500:("unavailable","The large compiler is temporarily unavailable."),
+                        502:("unavailable","The large compiler is temporarily unavailable."),
+                        503:("unavailable","The large compiler is temporarily unavailable."),
+                        504:("unavailable","The large compiler is temporarily unavailable.")}
+                if status in errors:
+                    code,message=errors[status]
+                    raise CompilerError(message,code)
+                if status not in (200,202,400,409,422):
+                    raise CompilerError(f"Shortcuty returned HTTP {status}.","http_error")
+                return status,_bounded_json(response,LARGE_REPLY if result else 65536)
+    except requests.RequestException:
+        raise CompilerError("Could not reach the large compiler.","connection_error") from None
+
+
+def submit_large_compile(raw,key,timeout):
+    status,body=_job_request("POST",key,data=raw,timeout=timeout)
+    job_id=body.get("id")
+    if status!=202 or body.get("ok") is not True or not isinstance(job_id,str) or not JOB_ID.fullmatch(job_id):
+        raise CompilerError("The large compiler did not accept this project.","invalid_job")
+    return job_id
+
+
+def cancel_large_compile(job_id,key,timeout):
+    status,body=_job_request("DELETE",key,job_id,timeout=timeout)
+    state=body.get("status")
+    if status!=200 or body.get("id")!=job_id or state not in ("cancelling","cancelled","complete","failed"):
+        raise CompilerError("Could not cancel this compiler job.","invalid_job")
+    return {"id":job_id,"status":state}
+
+
+def wait_large_compile(job_id,key,timeout,mode=None):
+    errors=0
+    while True:
+        try:
+            status,body=_job_request("GET",key,job_id,timeout=timeout)
+            if status!=200 or body.get("id")!=job_id:
+                raise CompilerError("The compiler returned an invalid job status.","invalid_response")
+            errors=0
+        except CompilerError as error:
+            if error.code not in ("connection_error","rate_limited","unavailable") or errors>=3:
+                raise
+            errors+=1
+            time.sleep(3*errors)
+            continue
+        state=body.get("status")
+        if state in ("complete","failed"):
+            response,result=_job_request("GET",key,job_id,result=True,timeout=timeout)
+            if mode is None:
+                mode="compile" if "artifact" in result else "check"
+            return _decode_compile(response,result,key,mode,large=True)
+        if state=="cancelled":
+            raise CompilerError("The compiler job was cancelled.","cancelled")
+        if state not in ("queued","running","cancelling"):
+            raise CompilerError("The compiler returned an invalid job status.","invalid_response")
+        time.sleep(3)
 
 
 def output_path(output, entry, inputs, force):

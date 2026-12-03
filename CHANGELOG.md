@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.3 (2026-12-03)
+
+- Compile and check large projects in a background queue with `--large`.
+- Resume or cancel a background compile using its job ID.
+- Accept up to 20,000 actions from the normal compiler and 60,000 from the background compiler, subject to resource limits.
+
 ## 1.3.2 (2026-12-03)
 
 - Add a working CLI project manifest example and distinguish it from Studio workspace exports.

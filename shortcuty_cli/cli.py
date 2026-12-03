@@ -9,6 +9,7 @@ from shortcuty_cli.api_client import ShortcutyAPIClient, ShortcutyAPIError, vali
 from shortcuty_cli.config import get_api_key
 from shortcuty_cli.compiling import (
     CompilerError, output_path, project_request, request_compile, token_from_env, write_artifact,
+    cancel_large_compile, submit_large_compile, wait_large_compile,
 )
 from shortcuty_cli.signing import sign_shortcut
 from shortcuty_cli import __version__
@@ -344,13 +345,18 @@ def _echo_diagnostics(diagnostics):
             click.echo("{}note: {}".format(location(related["range"]), related["message"]), err=True)
 
 
-def _run_compile(ctx, source, mode, output=None, force=False):
+def _run_compile(ctx, source, mode, output=None, force=False, *, large=False):
     machine = ctx.obj["json_output"]
     try:
         key = token_from_env(ctx.obj["api_key"])
-        entry, payload, inputs = project_request(source, mode)
+        entry, payload, inputs = project_request(source, mode, large=True) if large else project_request(source, mode)
         destination = output_path(output, entry, inputs, force) if mode == "compile" else None
-        result, artifact = request_compile(payload, key, mode, ctx.obj["timeout"])
+        if large:
+            job_id=submit_large_compile(payload,key,ctx.obj["timeout"])
+            click.echo(f"Compiler job: {job_id}",err=True)
+            result,artifact=wait_large_compile(job_id,key,ctx.obj["timeout"],mode)
+        else:
+            result, artifact = request_compile(payload, key, mode, ctx.obj["timeout"])
         if destination is not None:
             write_artifact(destination, artifact, force)
             result["output"] = str(destination)
@@ -374,10 +380,11 @@ def _run_compile(ctx, source, mode, output=None, force=False):
 
 @cli.command("check")
 @click.argument("source", type=click.Path(path_type=str))
+@click.option("--large", is_flag=True, help="Check in the background compiler queue.")
 @click.pass_context
-def check_source(ctx, source):
+def check_source(ctx, source, large):
     """Check a Shortcuty Script file or project using the Shortcuty compiler."""
-    _run_compile(ctx, source, "check")
+    _run_compile(ctx, source, "check", large=large)
 
 
 @cli.command("compile")
@@ -385,10 +392,47 @@ def check_source(ctx, source):
 @click.option("--output", "-o", type=click.Path(dir_okay=False),
               help="Output .shortcut path (default: entry name in this directory).")
 @click.option("--force", is_flag=True, help="Replace an existing output file.")
+@click.option("--large", is_flag=True, help="Compile in the background instead of using the short request timer.")
 @click.pass_context
-def compile_source(ctx, source, output, force):
+def compile_source(ctx, source, output, force, large):
     """Compile a Shortcuty Script file or project to an unsigned shortcut."""
-    _run_compile(ctx, source, "compile", output, force)
+    _run_compile(ctx, source, "compile", output, force, large=large)
+
+
+@cli.command("compiler-job")
+@click.argument("job_id")
+@click.option("--cancel", is_flag=True, help="Cancel instead of retrieving the result.")
+@click.option("--output", "-o", type=click.Path(dir_okay=False), help="Output .shortcut path.")
+@click.option("--force", is_flag=True, help="Replace an existing output file.")
+@click.pass_context
+def compiler_job(ctx, job_id, cancel, output, force):
+    """Resume or cancel a background compiler job."""
+    machine=ctx.obj["json_output"]
+    try:
+        key=token_from_env(ctx.obj["api_key"])
+        if cancel:
+            result=cancel_large_compile(job_id,key,ctx.obj["timeout"])
+        else:
+            result,artifact=wait_large_compile(job_id,key,ctx.obj["timeout"])
+            if artifact is not None:
+                destination=output_path(output,job_id+".shortcuty",set(),force)
+                write_artifact(destination,artifact,force)
+                result["output"]=str(destination)
+                result["signed"]=False
+    except CompilerError as error:
+        if machine:
+            click.echo(format_json({"ok":False,"code":error.code,"error":str(error),"diagnostics":error.diagnostics}))
+            ctx.exit(1)
+        _echo_diagnostics(error.diagnostics)
+        raise click.ClickException(str(error)) from None
+    if machine:
+        click.echo(format_json(result))
+    elif cancel:
+        click.echo(result["status"].capitalize())
+    else:
+        _echo_diagnostics(result["diagnostics"])
+        where=" → "+result["output"] if "output" in result else ""
+        click.echo(f'{result["action_count"]:,} actions{where}')
 
 
 EXAMPLE_FILES = (

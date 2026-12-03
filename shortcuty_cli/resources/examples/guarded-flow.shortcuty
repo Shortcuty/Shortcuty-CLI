@@ -1,0 +1,10 @@
+shortcut "Bounded Flow":
+  attempts = 0
+  repeat up to 5 until attempts >= 2:
+    attempts += 1
+  state = attempts == 2 ? "done" : "pending"
+  match state in ["pending", "done"]:
+    case "pending":
+      show("Still working")
+    case "done":
+      show("Finished")

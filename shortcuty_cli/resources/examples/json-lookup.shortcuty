@@ -1,0 +1,6 @@
+shortcut "Read JSON":
+    record = data.decode_json(input: "{\"city\":\"Dayton\"}")
+    if let city = record["city"]:
+        show("\(city)")
+    else:
+        show("No city")

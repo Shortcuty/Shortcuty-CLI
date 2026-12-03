@@ -395,6 +395,7 @@ EXAMPLE_FILES = (
     "hello", "greeting", "pass-or-retry", "city-loop", "filtered-loop", "countdown",
     "stretch-break", "task-menu", "validated-number", "trim-text", "open-link",
     "save-note", "recipe/Main", "recipe/math",
+    "text-actions", "date-actions", "json-lookup", "guarded-flow", "save-to-shortcuts",
 )
 
 

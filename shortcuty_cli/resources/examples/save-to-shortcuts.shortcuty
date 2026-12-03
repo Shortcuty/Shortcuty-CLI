@@ -1,0 +1,3 @@
+shortcut "Save to Shortcuts":
+    note = input.ask(prompt: "Note to save", type: "Text")
+    files.save(item: note, location: .shortcuts, destination: "Shortcuty-Note.txt", overwrite: false)

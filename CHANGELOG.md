@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 (2026-12-03)
+
+- Expand the offline language guide and add compile-tested examples for text, dates, optional JSON fields, bounded control flow, and native file saving.
+
 ## 1.3.0 (2026-12-03)
 
 - Check and compile Shortcuty Script with an account API key. The compiler runs on Shortcuty and saves an unsigned workflow locally.

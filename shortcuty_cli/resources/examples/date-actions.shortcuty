@@ -1,0 +1,6 @@
+shortcut "Minutes Since Start":
+    start = input.ask(prompt: "When did you start?", type: "Date")
+    finish = now()
+    minutes = dates.between(from: start, to: finish, unit: .minutes)
+    label = dates.format(date: finish, date_style: .short, time_style: .short)
+    show("\(label): \(minutes) minutes since start")

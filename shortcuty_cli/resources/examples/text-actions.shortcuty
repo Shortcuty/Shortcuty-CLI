@@ -1,0 +1,11 @@
+shortcut "Text Actions":
+    raw = input.ask(prompt: "Enter comma-separated labels", type: "Text")
+    if raw == "":
+        show("No labels entered.")
+    else:
+        normalized = text.replace(input: raw, find: ";", replacement: ",", regex: false, case_sensitive: true)
+        labels = text.split(input: normalized, separator: "Custom", custom_separator: ",")
+        for label in labels:
+            cleaned = text.trim(input: label)
+            upper = text.change_case(input: cleaned, style: "UPPERCASE")
+            show(upper)

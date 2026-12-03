@@ -232,3 +232,27 @@ import "secret"
             self.assertEqual(self.runner.invoke(cli, ["docs", "--example", "../secret"]).exit_code, 2)
             session.assert_not_called()
             updates.assert_not_called()
+
+    def test_expanded_guide_topics_and_examples_are_available_offline(self):
+        examples = {
+            "text-actions": ("text.split(", "text.replace(", "text.change_case("),
+            "date-actions": ("now()", "dates.between("),
+            "json-lookup": ("data.decode_json(", "if let city"),
+            "guarded-flow": ("repeat up to 5", "match state"),
+            "save-to-shortcuts": ("files.save(", "location: .shortcuts"),
+        }
+        no_key = {"SHORTCUTY_COMPILER_TOKEN": None, "SHORTCUTY_API_KEY": None}
+        with patch("shortcuty_cli.compiling.requests.Session") as session:
+            guide = self.runner.invoke(cli, ["docs"], env=no_key)
+            listed = self.runner.invoke(cli, ["docs", "--list-examples"], env=no_key)
+            self.assertEqual(guide.exit_code, 0, guide.output)
+            self.assertEqual(listed.exit_code, 0, listed.output)
+            for name, markers in examples.items():
+                with self.subTest(name=name):
+                    self.assertIn(name, guide.stdout)
+                    self.assertIn(name, listed.stdout.splitlines())
+                    result = self.runner.invoke(cli, ["docs", "--example", name], env=no_key)
+                    self.assertEqual(result.exit_code, 0, result.output)
+                    for marker in markers:
+                        self.assertIn(marker, result.stdout)
+            session.assert_not_called()

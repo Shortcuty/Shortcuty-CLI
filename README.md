@@ -21,7 +21,7 @@ A command-line interface for managing shortcuts via the Shortcuty Creator API v1
 ## Installation
 
 ```sh
-python -m pip install --upgrade https://github.com/Shortcuty/Shortcuty-CLI/releases/download/v1.3.0/shortcuty_cli-1.3.0-py3-none-any.whl
+python -m pip install --upgrade https://github.com/Shortcuty/Shortcuty-CLI/releases/download/v1.3.1/shortcuty_cli-1.3.1-py3-none-any.whl
 ```
 
 ### Verify Installation
@@ -45,7 +45,7 @@ shortcuty check greeting.shortcuty
 shortcuty compile greeting.shortcuty -o greeting.shortcut
 ~~~
 
-Docs and examples are available offline. Check and compile send the entry file and its imports (or the files embedded in a project manifest) to Shortcuty over HTTPS. The output is unsigned; you can sign it with the existing sign command.
+Docs and examples are available offline. The bundled guide covers text and date actions, safe collection access, bounded flow, and native file saving. Check and compile send the entry file and its imports (or the files embedded in a project manifest) to Shortcuty over HTTPS. The output is unsigned; you can sign it with the existing sign command.
 
 ## Configuration
 

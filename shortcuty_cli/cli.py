@@ -309,12 +309,15 @@ def delete_screenshot(ctx, uuid, screenshot_id):
 @click.option("--output", "-o", type=click.Path(dir_okay=False), help="Output file path (default: sanitized server filename in current directory)")
 @click.option("--force", is_flag=True, help="Allow replacing an existing output, including the input")
 @click.option("--timeout", type=click.FloatRange(min=0, min_open=True), callback=finite_timeout, default=300, show_default=True, help="Signing read timeout in seconds, including queue wait")
+@click.option("--compatibility", is_flag=True, help="Opt in to lowering the declared minimum client version (1 MiB limit; runtime compatibility not guaranteed)")
 @click.pass_context
-def sign(ctx, file, output, force, timeout):
+def sign(ctx, file, output, force, timeout, compatibility):
     """Upload an unsigned .shortcut and save its signed file. No API key required."""
+    if compatibility:
+        click.echo("Warning: Compatibility mode may lower the declared minimum client version. It does not convert unsupported actions or guarantee runtime compatibility. Maximum input size: 1 MiB.", err=True)
     click.echo("Signing shortcut; waiting for the server...", err=True)
     try:
-        result = sign_shortcut(file, output=output, force=force, timeout=timeout)
+        result = sign_shortcut(file, output=output, force=force, timeout=timeout, compatibility=compatibility)
         click.echo(format_json(result) if ctx.obj["json_output"] else "Signed shortcut saved to " + result["output"])
     except ShortcutyAPIError as error:
         raise click.ClickException(str(error)) from None

@@ -225,3 +225,37 @@ class SigningTests(OfflineTest):
         self.assertEqual(download_filename(None, "Example — Unsigned.shortcut"), "Example — Signed.shortcut")
         self.assertEqual(download_filename(None, "Designed.shortcut"), "Designed — Signed.shortcut")
         self.assertEqual(download_filename("attachment; filename*=UTF-8''..%2F..%2Fevil.shortcut", "input"), "evil.shortcut")
+
+    def test_compatibility_opt_in_preserves_upload_and_checks(self):
+        result, adapter = self.run_sign(output=self.output, compatibility=True)
+        self.assertEqual(adapter.calls[0][0].url, SIGN_URL + "?compatibility=true")
+        self.assertIn(self.unsigned, adapter.calls[0][2])
+        self.assertEqual(self.output.read_bytes(), self.signed)
+        self.output.write_bytes(b"keep")
+        with self.assertRaisesRegex(ShortcutyAPIError, "checksum mismatch"):
+            self.run_sign(self.signed_response(**{"X-Shortcut-Signed-SHA256": "0" * 64}),
+                          output=self.output, force=True, compatibility=True)
+        self.assertEqual(self.output.read_bytes(), b"keep")
+        self.assertEqual(list(self.root.glob(".shortcuty-*")), [])
+
+    def test_compatibility_limit_only_applies_to_opt_in(self):
+        self.unsigned = b"x" * (1024 * 1024)
+        self.source.write_bytes(self.unsigned)
+        self.run_sign(output=self.output, compatibility=True)
+        self.unsigned += b"x"
+        self.source.write_bytes(self.unsigned)
+        with patch("shortcuty_cli.signing.request") as send:
+            with self.assertRaisesRegex(ShortcutyAPIError, "1 MiB"):
+                sign_shortcut(self.source, output=self.output, force=True, compatibility=True)
+            send.assert_not_called()
+        self.run_sign(output=self.output, force=True)
+
+    def test_strict_version_error_does_not_fall_back(self):
+        reply = response(422, {"success": False, "error": {"code": "unsupported_minimum_client_version", "message": "Highest supported minimum client version: 5037"}})
+        session, adapter = session_for(reply)
+        with patch("shortcuty_cli.signing.requests.Session", return_value=session):
+            with self.assertRaisesRegex(ShortcutyAPIError, "unsupported_minimum_client_version"):
+                sign_shortcut(self.source, output=self.output)
+        self.assertEqual(len(adapter.calls), 1)
+        self.assertEqual(adapter.calls[0][0].url, SIGN_URL)
+        self.assertFalse(self.output.exists())

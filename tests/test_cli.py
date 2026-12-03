@@ -88,6 +88,7 @@ class CLITests(OfflineTest):
             self.assertEqual(result.exit_code, 0, result.output)
             self.assertEqual(json.loads(result.stdout), {"output": "signed.shortcut"})
             self.assertIn("Signing shortcut", result.stderr)
+            self.assertIs(sign.call_args.kwargs["compatibility"], False)
             self.assertEqual(sign.call_args.kwargs["timeout"], 900)
             self.assertEqual(sign.call_args.kwargs["output"], "out.shortcut")
             check.assert_not_called()
@@ -103,3 +104,15 @@ class CLITests(OfflineTest):
             result = self.invoke("--json", "check-updates")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertFalse(json.loads(result.stdout)["update_available"])
+
+    def test_sign_compatibility_warning_keeps_json_clean(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "fixture.shortcut"
+            source.write_bytes(b"synthetic")
+            with patch("shortcuty_cli.cli.sign_shortcut", return_value={"output": "signed.shortcut"}) as sign:
+                result = self.runner.invoke(cli, ["--json", "sign", "--compatibility", str(source)])
+            self.assertEqual(result.exit_code, 0, result.output)
+            self.assertIs(sign.call_args.kwargs["compatibility"], True)
+            self.assertEqual(json.loads(result.stdout), {"output": "signed.shortcut"})
+            self.assertIn("1 MiB", result.stderr)
+            self.assertIn("runtime compatibility", result.stderr)

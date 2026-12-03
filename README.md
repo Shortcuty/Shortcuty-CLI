@@ -171,6 +171,7 @@ shortcuty sign "My Shortcut.shortcut"
 shortcuty sign "My Shortcut.shortcut" --output "Signed/My Shortcut.shortcut"
 shortcuty sign "My Shortcut.shortcut" --output "result.shortcut" --force
 shortcuty --json sign "My Shortcut.shortcut" --timeout 900
+shortcuty sign "My Shortcut.shortcut" --compatibility
 ```
 
 Sign an unsigned `.shortcut` file with the [Shortcuty signing service](https://sign.shortcuty.app).
@@ -180,8 +181,13 @@ the server's suggested filename.
 | Option | Purpose |
 |---|---|
 | `--output PATH`, `-o PATH` | Choose an output path; its parent directory must exist. |
+| `--compatibility` | Opt in to lowering the declared minimum client version for signing; input limit: 1 MiB. |
 | `--force` | Allow overwriting the output file. |
 | `--timeout SECONDS` | Signing read timeout; default: **300 seconds**. |
+
+Strict signing is the default. Compatibility mode sends `?compatibility=true` only when explicitly requested. It accepts up to 1 MiB (1,048,576 bytes) of unsigned workflow data and does not convert actions or guarantee runtime compatibility. The original file is uploaded unchanged. Warnings go to stderr, including with `--json`. Signing is never automatically retried in compatibility mode after a strict failure.
+
+Both modes retain streaming transfers, AEA1, length and checksum checks, and atomic output protection.
 
 **Overwrite warning:** `--force` can replace an existing file, including the input.
 

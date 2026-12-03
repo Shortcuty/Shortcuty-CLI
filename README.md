@@ -24,7 +24,11 @@ A command-line interface for managing shortcuts via the Shortcuty Creator API v1
 python -m pip install --upgrade https://github.com/Shortcuty/Shortcuty-CLI/releases/download/v1.2.0/shortcuty_cli-1.2.0-py3-none-any.whl
 ```
 
-If you already installed a 1.3.x build, use the same wheel URL with `--force-reinstall --no-deps` to switch to 1.2.0.
+If you’re on 1.3.x and want to switch to the recommended 1.2.0 release, install its wheel directly:
+
+```sh
+python -m pip install --force-reinstall --no-deps https://github.com/Shortcuty/Shortcuty-CLI/releases/download/v1.2.0/shortcuty_cli-1.2.0-py3-none-any.whl
+```
 
 ### Verify Installation
 
@@ -38,7 +42,7 @@ You should see the CLI help menu. If you get a "command not found" error, make s
 
 ## Compile Shortcuty Script
 
-Requires Shortcuty CLI 1.3.0 or later. Export your Shortcuty account API key as SHORTCUTY_API_KEY (or use SHORTCUTY_COMPILER_TOKEN for compiler commands only).
+The [recommended CLI release](#installation) includes these commands. Export your Shortcuty account API key as `SHORTCUTY_API_KEY` (or use `SHORTCUTY_COMPILER_TOKEN` for compiler commands only).
 
 ~~~sh
 shortcuty docs
@@ -222,6 +226,8 @@ Install the latest CLI from GitHub `main`:
 ```bash
 shortcuty cli-update
 ```
+
+The updater won’t move from 1.3.x to 1.2.0. To switch, [install the 1.2.0 wheel directly](#installation).
 
 ## Global Options
 

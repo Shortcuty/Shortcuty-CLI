@@ -21,7 +21,7 @@ A command-line interface for managing shortcuts via the Shortcuty Creator API v1
 ## Installation
 
 ```sh
-python -m pip install --upgrade https://github.com/Shortcuty/Shortcuty-CLI/releases/download/v1.3.1/shortcuty_cli-1.3.1-py3-none-any.whl
+python -m pip install --upgrade https://github.com/Shortcuty/Shortcuty-CLI/releases/download/v1.3.2/shortcuty_cli-1.3.2-py3-none-any.whl
 ```
 
 ### Verify Installation

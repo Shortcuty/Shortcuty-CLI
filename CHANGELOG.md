@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2 (2026-12-03)
+
+- Add a working CLI project manifest example and distinguish it from Studio workspace exports.
+
 ## 1.3.1 (2026-12-03)
 
 - Expand the offline language guide and add compile-tested examples for text, dates, optional JSON fields, bounded control flow, and native file saving.

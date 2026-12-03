@@ -8,7 +8,7 @@ with open("requirements.txt", "r", encoding="utf-8") as fh:
 
 setup(
     name="shortcuty-cli",
-    version="1.3.1",
+    version="1.3.2",
     author="Shortcuty",
     description="Command-line interface for the Shortcuty Creator API",
     long_description=long_description,

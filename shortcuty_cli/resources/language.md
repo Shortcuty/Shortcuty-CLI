@@ -63,7 +63,32 @@ Put imports before the shortcut declaration and call the helper as `alias.functi
     shortcuty docs --example recipe/math > recipe/math.shortcuty
     shortcuty compile recipe/Main.shortcuty -o recipe.shortcut
 
-A .shortcutyproj manifest exports named files and text assets explicitly. A directory input must contain Shortcuty.shortcutyproj. A bare script uploads only its imports; use a manifest for text assets. Symlinks, files outside the project, and unlisted manifest files are not uploaded.
+Save this as `Shortcuty.shortcutyproj`. The entry ID must match one embedded script record.
+
+```json
+{
+  "project": {
+    "entryFileID": "main",
+    "files": [
+      {
+        "id": "main",
+        "kind": "script",
+        "name": "Main.shortcuty",
+        "contents": "shortcut \"Greeting\":\n  alert(\"Hello!\")\n"
+      }
+    ]
+  }
+}
+```
+
+Compile the manifest directly, or pass its directory:
+
+    shortcuty check Shortcuty.shortcutyproj
+    shortcuty compile . -o greeting.shortcut
+
+For a text asset, add another embedded record with `kind: "asset"`, its own ID, a relative name, and text contents. A bare script includes only its imports; use a manifest for assets. Symlinks, files outside the project, and unlisted files are not uploaded.
+
+Studio workspace exports (`.shortcutystudio`) use a different format. For the CLI, use a `.shortcutyproj` manifest or pass the entry script and its local imports.
 
 ## Saving files
 
@@ -71,9 +96,8 @@ Use `files.save(item: note)` to let the user choose where to save it. Use `files
 
 ## Full reference
 
-- [Language reference](https://studio.shortcuty.app/docs/language.md): expressions, settings, setup questions, triggers, and additional syntax.
-- [Action reference](https://studio.shortcuty.app/docs/actions.md) and [action catalog JSON](https://studio.shortcuty.app/docs/actions.json): accepted named inputs, known choices, and app requirements.
-- [Project manifest JSON schema](https://studio.shortcuty.app/docs/project.schema.json): explicit file and asset format.
+- [Language reference](https://studio.shortcuty.app/docs/language): expressions, settings, setup questions, triggers, and additional syntax.
+- [Action reference](https://studio.shortcuty.app/docs/actions) and [action catalog JSON](https://studio.shortcuty.app/docs/actions.json): accepted named inputs, known choices, and app requirements.
 
 ## CLI tips
 

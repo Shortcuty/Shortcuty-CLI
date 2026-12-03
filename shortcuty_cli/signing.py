@@ -17,6 +17,7 @@ from shortcuty_cli.http import ShortcutyAPIError, request
 
 SIGN_URL = "https://sign.shortcuty.app/api/v1/sign"
 CHUNK_SIZE = 64 * 1024
+COMPATIBILITY_LIMIT = 1024 * 1024
 
 
 def safe_filename(value):
@@ -70,7 +71,7 @@ def check_hash(value, actual, label):
         raise ShortcutyAPIError("Signing response {} checksum mismatch".format(label))
 
 
-def sign_shortcut(file_path, output=None, force=False, timeout=300):
+def sign_shortcut(file_path, output=None, force=False, timeout=300, compatibility=False):
     """Sign once; commit output only after its format, length and hashes pass."""
     source = Path(file_path)
     if not math.isfinite(timeout) or timeout <= 0:
@@ -91,6 +92,8 @@ def sign_shortcut(file_path, output=None, force=False, timeout=300):
             size = 0
             for chunk in iter(lambda: upload.read(CHUNK_SIZE), b""):
                 size += len(chunk)
+                if compatibility and size > COMPATIBILITY_LIMIT:
+                    raise ShortcutyAPIError("Compatibility mode accepts at most 1 MiB (1048576 bytes)")
                 input_hash.update(chunk)
             if not size:
                 raise ShortcutyAPIError("Input file is empty")
@@ -100,7 +103,7 @@ def sign_shortcut(file_path, output=None, force=False, timeout=300):
             })
             # This separate session never receives Creator API credentials.
             response = request(
-                session, "POST", SIGN_URL, timeout, data=body,
+                session, "POST", SIGN_URL + "?compatibility=true" if compatibility else SIGN_URL, timeout, data=body,
                 headers={"Content-Type": body.content_type, "Accept": "application/octet-stream",
                          "Accept-Encoding": "identity"},
                 stream=True,

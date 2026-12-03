@@ -121,7 +121,7 @@ import "secret"
         self.assertEqual(inputs, {Path("Shortcuty.shortcutyproj").resolve()})
 
     def test_oversized_project_fails_before_network(self):
-        Path("Main.shortcuty").write_bytes(b"x" * (256 * 1024 + 1))
+        Path("Main.shortcuty").write_bytes(b"x" * (4 * 1024 * 1024 + 1))
         with patch("shortcuty_cli.compiling.requests.Session") as session:
             run = self.runner.invoke(cli, ["--json", "compile", "Main.shortcuty"],
                                      env={"SHORTCUTY_COMPILER_TOKEN": KEY})

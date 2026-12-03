@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 (2026-12-03)
+
+- Compile and check large projects automatically, without a separate flag.
+- Keep normal requests fast and retry only when a confirmed limit can be lifted by the background queue.
+
 ## 1.3.3 (2026-12-03)
 
 - Compile and check large projects in a background queue with `--large`.

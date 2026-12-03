@@ -345,18 +345,44 @@ def _echo_diagnostics(diagnostics):
             click.echo("{}note: {}".format(location(related["range"]), related["message"]), err=True)
 
 
-def _run_compile(ctx, source, mode, output=None, force=False, *, large=False):
+def _should_queue_compile(error):
+    """Retry only when the compiler confirms a limit lifted by the queue."""
+    eligible = {
+        "project_limit": {"SS2601", "SS2602", "SS2603", "SS2604"},
+        "compile_failed": {"SS1306"},
+    }.get(error.code, set())
+    errors = [item.get("code") for item in error.diagnostics
+              if item.get("severity", "error") == "error"]
+    return error.code == "request_too_large" or (
+        bool(errors) and all(code in eligible for code in errors)
+    )
+
+
+def _run_compile(ctx, source, mode, output=None, force=False):
     machine = ctx.obj["json_output"]
     try:
         key = token_from_env(ctx.obj["api_key"])
-        entry, payload, inputs = project_request(source, mode, large=True) if large else project_request(source, mode)
+        timeout = ctx.obj["timeout"]
+        background = False
+        try:
+            entry, payload, inputs = project_request(source, mode)
+        except CompilerError as error:
+            if error.code != "request_too_large":
+                raise
+            entry, payload, inputs = project_request(source, mode, large=True)
+            background = True
         destination = output_path(output, entry, inputs, force) if mode == "compile" else None
-        if large:
-            job_id=submit_large_compile(payload,key,ctx.obj["timeout"])
-            click.echo(f"Compiler job: {job_id}",err=True)
-            result,artifact=wait_large_compile(job_id,key,ctx.obj["timeout"],mode)
-        else:
-            result, artifact = request_compile(payload, key, mode, ctx.obj["timeout"])
+        if not background:
+            try:
+                result, artifact = request_compile(payload, key, mode, timeout)
+            except CompilerError as error:
+                if not _should_queue_compile(error):
+                    raise
+                background = True
+        if background:
+            job_id = submit_large_compile(payload, key, timeout)
+            click.echo(f"Compiler job: {job_id}", err=True)
+            result, artifact = wait_large_compile(job_id, key, timeout, mode)
         if destination is not None:
             write_artifact(destination, artifact, force)
             result["output"] = str(destination)
@@ -380,11 +406,10 @@ def _run_compile(ctx, source, mode, output=None, force=False, *, large=False):
 
 @cli.command("check")
 @click.argument("source", type=click.Path(path_type=str))
-@click.option("--large", is_flag=True, help="Check in the background compiler queue.")
 @click.pass_context
-def check_source(ctx, source, large):
+def check_source(ctx, source):
     """Check a Shortcuty Script file or project using the Shortcuty compiler."""
-    _run_compile(ctx, source, "check", large=large)
+    _run_compile(ctx, source, "check")
 
 
 @cli.command("compile")
@@ -392,11 +417,10 @@ def check_source(ctx, source, large):
 @click.option("--output", "-o", type=click.Path(dir_okay=False),
               help="Output .shortcut path (default: entry name in this directory).")
 @click.option("--force", is_flag=True, help="Replace an existing output file.")
-@click.option("--large", is_flag=True, help="Compile in the background instead of using the short request timer.")
 @click.pass_context
-def compile_source(ctx, source, output, force, large):
+def compile_source(ctx, source, output, force):
     """Compile a Shortcuty Script file or project to an unsigned shortcut."""
-    _run_compile(ctx, source, "compile", output, force, large=large)
+    _run_compile(ctx, source, "compile", output, force)
 
 
 @cli.command("compiler-job")

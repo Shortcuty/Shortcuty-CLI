@@ -20,10 +20,8 @@ A command-line interface for managing shortcuts via the Shortcuty Creator API v1
 
 ## Installation
 
-### Install from Git Repository
-
-```bash
-pip install git+https://github.com/Shortcuty/Shortcuty-CLI.git
+```sh
+python -m pip install --upgrade https://github.com/Shortcuty/Shortcuty-CLI/releases/download/v1.3.0/shortcuty_cli-1.3.0-py3-none-any.whl
 ```
 
 ### Verify Installation
@@ -38,7 +36,7 @@ You should see the CLI help menu. If you get a "command not found" error, make s
 
 ## Compile Shortcuty Script
 
-Export your Shortcuty account API key as SHORTCUTY_API_KEY (or use SHORTCUTY_COMPILER_TOKEN for compiler commands only).
+Requires Shortcuty CLI 1.3.0 or later. Export your Shortcuty account API key as SHORTCUTY_API_KEY (or use SHORTCUTY_COMPILER_TOKEN for compiler commands only).
 
 ~~~sh
 shortcuty docs

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 (2026-12-03)
+
+- Check and compile Shortcuty Script with an account API key. The compiler runs on Shortcuty and saves an unsigned workflow locally.
+- Read the language guide and copy bundled examples offline with `shortcuty docs`.
+
 ## 1.1.0 — 2026-10-15
 
 - Sign local unsigned workflows with `shortcuty sign FILE`. Uploads and downloads

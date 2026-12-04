@@ -310,4 +310,10 @@ Projects that exceed the normal limits move to the background queue automaticall
     shortcuty compiler-job JOB_ID -o Main.shortcut
     shortcuty compiler-job JOB_ID --cancel
 
-The background queue has no per-job time limit. It accepts one active job per account. Memory, source-size, expansion, output size, and 60,000-action limits still apply. A finished result is available for up to 15 minutes; download it promptly.
+The background queue has no per-job time limit. It accepts one active job per account. The server now accepts up to 100,000 actions in this queue, subject to memory, source-size, expansion, and output-size limits. The published 1.2.0 wheel still limits results to 60,000 actions. For larger results use the compiler API or install the current CLI source:
+
+~~~sh
+python -m pip install --force-reinstall git+https://github.com/Shortcuty/Shortcuty-CLI.git@main
+~~~
+
+A finished result is available for up to 15 minutes; download it promptly.

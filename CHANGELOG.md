@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Accept checked background results with up to 100,000 native actions. Normal compiles retain their 20,000-action limit.
+
 ## 1.2.0 (2026-12-03)
 
 - Compile and check large projects automatically, without a separate flag.

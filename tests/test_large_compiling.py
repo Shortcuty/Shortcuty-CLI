@@ -29,8 +29,17 @@ class LargeCompilerTests(TestCase):
         with self.assertRaises(compiler.CompilerError):
             compiler._decode_compile(200,{"ok":True,"action_count":20001},"not-a-key","check")
 
+    def test_background_server_cap_is_one_hundred_thousand(self):
+        meta, data = compiler._decode_compile(
+            200, {"ok": True, "action_count": 100000}, "not-a-key", "check", large=True)
+        self.assertEqual(meta["action_count"], 100000)
+        self.assertIsNone(data)
+        with self.assertRaises(compiler.CompilerError):
+            compiler._decode_compile(
+                200, {"ok": True, "action_count": 100001}, "not-a-key", "check", large=True)
+
     def test_background_retrieval_verifies_full_artifact_and_keeps_poll_requests_small(self):
-        rows=[{"WFWorkflowActionIdentifier":"is.workflow.actions.delay","WFWorkflowActionParameters":{}}]*60000
+        rows=[{"WFWorkflowActionIdentifier":"is.workflow.actions.delay","WFWorkflowActionParameters":{}}]*100000
         data=plistlib.dumps({"WFWorkflowActions":rows},fmt=plistlib.FMT_BINARY)
         result={"ok":True,"action_count":len(rows),"artifact":{"content_base64":base64.b64encode(data).decode(),
                   "sha256":hashlib.sha256(data).hexdigest(),"format":"bplist","signed":False}}
@@ -41,7 +50,7 @@ class LargeCompilerTests(TestCase):
             metadata, artifact=compiler.wait_large_compile(ID,"not-a-key",60,"compile")
         self.assertEqual(request.call_count,4)
         self.assertTrue(request.call_args.kwargs["result"])
-        self.assertEqual(metadata["action_count"],60000)
+        self.assertEqual(metadata["action_count"],100000)
         self.assertEqual(artifact,data)
         del result["artifact"]["sha256"]
         with self.assertRaises(compiler.CompilerError):

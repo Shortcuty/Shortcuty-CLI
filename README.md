@@ -24,7 +24,7 @@ A command-line interface for managing shortcuts via the Shortcuty Creator API v1
 python -m pip install --upgrade https://github.com/Shortcuty/Shortcuty-CLI/releases/download/v1.2.0/shortcuty_cli-1.2.0-py3-none-any.whl
 ```
 
-If you’re on 1.3.x and want to switch to the recommended 1.2.0 release, install its wheel directly:
+If you already installed 1.2.0 before the 100,000-action update, or want to switch from 1.3.x, reinstall the wheel:
 
 ```sh
 python -m pip install --force-reinstall --no-deps https://github.com/Shortcuty/Shortcuty-CLI/releases/download/v1.2.0/shortcuty_cli-1.2.0-py3-none-any.whl
@@ -310,10 +310,6 @@ Projects that exceed the normal limits move to the background queue automaticall
     shortcuty compiler-job JOB_ID -o Main.shortcut
     shortcuty compiler-job JOB_ID --cancel
 
-The background queue has no per-job time limit. It accepts one active job per account. The server now accepts up to 100,000 actions in this queue, subject to memory, source-size, expansion, and output-size limits. The published 1.2.0 wheel still limits results to 60,000 actions. For larger results use the compiler API or install the current CLI source:
-
-~~~sh
-python -m pip install --force-reinstall git+https://github.com/Shortcuty/Shortcuty-CLI.git@main
-~~~
+The background queue has no per-job time limit. It accepts one active job per account and up to 100,000 actions, subject to memory, source-size, expansion, and output-size limits.
 
 A finished result is available for up to 15 minutes; download it promptly.

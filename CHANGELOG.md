@@ -1,10 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-03; download updated 2026-12-04)
 
 - Accept checked background results with up to 100,000 native actions. Normal compiles retain their 20,000-action limit.
-
-## 1.2.0 (2026-12-03)
 
 - Compile and check large projects automatically, without a separate flag.
 - Keep normal requests fast and retry only when a confirmed limit can be lifted by the background queue.

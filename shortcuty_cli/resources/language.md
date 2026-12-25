@@ -8,7 +8,7 @@ Write Apple Shortcuts as indented text. The guide and examples work offline.
     shortcuty compile greeting.shortcuty -o greeting.shortcut
     shortcuty sign greeting.shortcut -o greeting-signed.shortcut
 
-Set `SHORTCUTY_API_KEY` to your account API key, or use `SHORTCUTY_COMPILER_TOKEN` for compiler commands only. Check and compile send the relevant source to Shortcuty over HTTPS. Compiling returns an unsigned binary `.shortcut` without executing it.
+Set `SHORTCUTY_API_KEY` to your account API key, or use `SHORTCUTY_COMPILER_TOKEN` for compiler commands only. Check and compile upload project source. Compile returns an unsigned `.shortcut`.
 
 ## Writing a shortcut
 
@@ -56,7 +56,7 @@ Use `repeat up to 5 until ready:` for bounded work. The limit must be a literal 
 
 ## Projects and helpers
 
-Put imports before the shortcut declaration and call the helper as `alias.function(...)`. Helpers use typed parameters, optional defaults, and a return type, for example `def double(value: Number, factor: Number = 2) -> Number:`. Keep files beside the entry or within its directory tree; a missing import reports a file lookup error. Use `shared NAME = literal` for a fixed value shared across project files, not a runtime result.
+Put imports before the shortcut declaration and call the helper as `alias.function(...)`. Helpers use typed parameters, optional defaults, and a return type, for example `def double(value: Number, factor: Number = 2) -> Number:`. Keep imports within the entry file's directory tree. Use `shared NAME = literal` for constants shared across project files.
 
     mkdir recipe
     shortcuty docs --example recipe/Main > recipe/Main.shortcuty
@@ -90,7 +90,7 @@ For a text asset, add another embedded record with `kind: "asset"`, its own ID, 
 
 ## Saving files
 
-Use `files.save(item: note)` to let the user choose where to save it. Use `files.save(item: note, location: .shortcuts, destination: "Shortcuty-Note.txt", overwrite: false)` to save to the Shortcuts folder without requesting an overwrite. Don't combine `location` with `folder`. See `save-note` and `save-to-shortcuts`; actually saving may require permission on the device.
+Use `files.save(item: note)` to let the user choose where to save it. Use `files.save(item: note, location: .shortcuts, destination: "Shortcuty-Note.txt", overwrite: false)` to save to the Shortcuts folder without requesting an overwrite. Use either `location` or `folder`. See `save-note` and `save-to-shortcuts`.
 
 ## Full reference
 
@@ -102,4 +102,4 @@ Use `files.save(item: note)` to let the user choose where to save it. Use `files
     shortcuty --json check greeting.shortcuty
     shortcuty compile greeting.shortcuty --force -o greeting.shortcut
 
-Check mode reports errors and warnings without writing a file. Compile writes the output only on success and will not replace an existing file without --force. Warnings do not fail a build. Successful compilation does not guarantee that every action will run on every Apple device.
+Check mode reports errors and warnings without writing a file. Compile writes the output only on success and will not replace an existing file without --force. Warnings do not fail a build.

@@ -29,6 +29,7 @@ LARGE_REPLY = 17 * 1024 * 1024
 LARGE_ACTIONS = 100_000
 JOBS_URL = "https://studio.shortcuty.app/api/v1/compiler/jobs"
 JOB_ID = re.compile(r'[a-f0-9]{32}')
+RETRYABLE_JOB_ERRORS = ("connection_error", "rate_limited", "unavailable")
 EXTENSIONS = (".shortcuty", ".shortcutscript")
 SEGMENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_. -]{0,79}")
 IMPORT = re.compile(r'\s*import[ \t]+"([^"\\]+)"(?:[ \t]+as[ \t]+[A-Za-z_][A-Za-z0-9_]*)?[ \t]*(?:#[^\n]*)?')
@@ -469,14 +470,23 @@ def wait_large_compile(job_id,key,timeout,mode=None):
                 raise CompilerError("The compiler returned an invalid job status.","invalid_response")
             errors=0
         except CompilerError as error:
-            if error.code not in ("connection_error","rate_limited","unavailable") or errors>=3:
+            if error.code not in RETRYABLE_JOB_ERRORS or errors>=3:
                 raise
             errors+=1
             time.sleep(3*errors)
             continue
         state=body.get("status")
         if state in ("complete","failed"):
-            response,result=_job_request("GET",key,job_id,result=True,timeout=timeout)
+            # Completed results can be fetched again using the same job ID.
+            # Retry only the transfer, never compilation or result validation.
+            for attempt in range(4):
+                try:
+                    response,result=_job_request("GET",key,job_id,result=True,timeout=timeout)
+                    break
+                except CompilerError as error:
+                    if error.code not in RETRYABLE_JOB_ERRORS or attempt == 3:
+                        raise
+                    time.sleep(3 * (attempt + 1))
             if mode is None:
                 mode="compile" if "artifact" in result else "check"
             return _decode_compile(response,result,key,mode,large=True)

@@ -16,7 +16,7 @@ A command-line interface for managing shortcuts via the Shortcuty Creator API v1
 ## Prerequisites
 
 - Python 3.8 or higher
-- pip (Python package manager)
+- pip
 
 ## Installation
 
@@ -66,7 +66,7 @@ The queue has no per-job time limit and accepts one active job per account, with
 
 Create an API key in Account Settings → API Key Management on [browse.shortcuty.app](https://browse.shortcuty.app).
 
-Set `SHORTCUTY_API_KEY` in your environment. The `--api-key` flag overrides it, but command-line keys may appear in shell history or process listings. For compiler commands only, you can use `SHORTCUTY_COMPILER_TOKEN`. The CLI does not save API keys in a config file.
+Set `SHORTCUTY_API_KEY` in your environment. The `--api-key` flag overrides it, but command-line keys may appear in shell history or process listings. For compiler commands only, you can use `SHORTCUTY_COMPILER_TOKEN`.
 
 Categories and signing require no API key.
 
@@ -106,8 +106,6 @@ Use `--visibility private` to create a private shortcut. The default is public.
 ```bash
 shortcuty list --page 1 --per-page 20
 ```
-
-Page numbers and page sizes must be positive.
 
 ### Get Shortcut Details
 
@@ -190,9 +188,9 @@ By default, the signed file is saved in the current directory using the server's
 | `--force` | Allow overwriting the output file. |
 | `--timeout SECONDS` | Signing read timeout; default: **300 seconds**. |
 
-Without `--compatibility`, the CLI uses the signing service's default behavior; it does not explicitly disable compatibility processing. Compatibility processing does not convert actions or guarantee runtime compatibility. The input is uploaded unchanged, warnings go to stderr, and the CLI does not automatically retry signing in another mode.
+Omit `--compatibility` to use the service default. With the flag, compatibility warnings are written to stderr.
 
-The CLI streams transfers and verifies the signed file's format, length, and supplied checksums before saving it atomically.
+The CLI verifies the response before saving the signed file atomically.
 
 **Overwrite warning:** `--force` can replace an existing file, including the input.
 
@@ -269,6 +267,4 @@ python -m pip install -e .
 python -m unittest discover -v
 ```
 
-Tests use synthetic workflows, fake HTTP responses, and a network guard. They do
-not need an account, real API key, Apple signer, or service mutations. CI covers
-Python 3.8 and 3.12, including Windows and macOS.
+Tests run offline without credentials. CI covers Python 3.8 and 3.12 on Windows and macOS.

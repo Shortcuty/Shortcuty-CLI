@@ -1,6 +1,6 @@
 # Shortcuty Script
 
-Write Apple Shortcuts as indented text. The guide and examples work offline; checking and compiling use the Shortcuty server with your account API key.
+Write Apple Shortcuts as indented text. The guide and examples work offline.
 
     shortcuty docs --list-examples
     shortcuty docs --example greeting > greeting.shortcuty
@@ -8,7 +8,7 @@ Write Apple Shortcuts as indented text. The guide and examples work offline; che
     shortcuty compile greeting.shortcuty -o greeting.shortcut
     shortcuty sign greeting.shortcut -o greeting-signed.shortcut
 
-Set SHORTCUTY_API_KEY to your Shortcuty account API key, or set SHORTCUTY_COMPILER_TOKEN to select a different key for compiling. Use your environment rather than passing a key in a shell command. Compiling sends the relevant source to Shortcuty over HTTPS, returns an unsigned binary .shortcut, and does not execute it. Signing is separate.
+Set `SHORTCUTY_API_KEY` to your account API key, or use `SHORTCUTY_COMPILER_TOKEN` for compiler commands only. Check and compile send the relevant source to Shortcuty over HTTPS. Compiling returns an unsigned binary `.shortcut` without executing it.
 
 ## Writing a shortcut
 
@@ -86,9 +86,7 @@ Compile the manifest directly, or pass its directory:
     shortcuty check Shortcuty.shortcutyproj
     shortcuty compile . -o greeting.shortcut
 
-For a text asset, add another embedded record with `kind: "asset"`, its own ID, a relative name, and text contents. A bare script includes only its imports; use a manifest for assets. Symlinks, files outside the project, and unlisted files are not uploaded.
-
-Studio workspace exports (`.shortcutystudio`) use a different format. For the CLI, use a `.shortcutyproj` manifest or pass the entry script and its local imports.
+For a text asset, add another embedded record with `kind: "asset"`, its own ID, a relative name, and text contents. A bare script includes only its imports; use a manifest for assets. Symlinks, files outside the project, and unlisted files are not uploaded. Studio workspace exports (`.shortcutystudio`) use a different format.
 
 ## Saving files
 

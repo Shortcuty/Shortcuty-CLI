@@ -2,7 +2,7 @@
 
 A command-line interface for managing shortcuts via the Shortcuty Creator API v1.
 
-📚 **API Documentation:** [Shortcuty API Docs](https://github.com/Shortcuty/ShortcutyDocs)
+[Creator API documentation](https://github.com/Shortcuty/ShortcutyDocs)
 
 ## Features
 
@@ -11,7 +11,7 @@ A command-line interface for managing shortcuts via the Shortcuty Creator API v1
 - View shortcut history and changelogs
 - List and filter your shortcuts
 - JSON output support for scripting
-- Sign local unsigned `.shortcut` files without an API key
+- Sign local unsigned `.shortcut` files
 
 ## Prerequisites
 
@@ -32,17 +32,15 @@ python -m pip install --force-reinstall --no-deps https://github.com/Shortcuty/S
 
 ### Verify Installation
 
-After installation, verify the CLI is working:
-
 ```bash
 shortcuty --help
 ```
 
-You should see the CLI help menu. If you get a "command not found" error, make sure the Python scripts directory is in your PATH.
+If the command is not found, add the Python scripts directory to your PATH.
 
 ## Compile Shortcuty Script
 
-The [recommended CLI release](#installation) includes these commands. Export your Shortcuty account API key as `SHORTCUTY_API_KEY` (or use `SHORTCUTY_COMPILER_TOKEN` for compiler commands only).
+With an API key configured, run:
 
 ~~~sh
 shortcuty docs
@@ -51,22 +49,26 @@ shortcuty check greeting.shortcuty
 shortcuty compile greeting.shortcuty -o greeting.shortcut
 ~~~
 
-Docs and examples are available offline. The bundled guide covers text and date actions, safe collection access, bounded flow, and native file saving. Check and compile send the entry file and its imports (or the files embedded in a project manifest) to Shortcuty over HTTPS. The output is unsigned; you can sign it with the existing sign command.
+Docs and examples work offline. Check and compile send the entry file and its local imports (or files embedded in a project manifest) to Shortcuty over HTTPS. Compiling saves an unsigned workflow; use `shortcuty sign` to sign it.
+
+### Large projects
+
+Projects exceeding normal limits move to the background queue automatically. The CLI prints a job ID for result retrieval or cancellation:
+
+```sh
+shortcuty compiler-job JOB_ID -o Main.shortcut
+shortcuty compiler-job JOB_ID --cancel
+```
+
+The queue has no per-job time limit and accepts one active job per account, with up to 100,000 actions subject to memory, source-size, expansion, and output-size limits. Completed results are available for up to 15 minutes.
 
 ## Configuration
 
-The CLI supports multiple ways to provide your API key:
+Create an API key in Account Settings → API Key Management on [browse.shortcuty.app](https://browse.shortcuty.app).
 
-1. **Environment variable**: `SHORTCUTY_API_KEY`
+Set `SHORTCUTY_API_KEY` in your environment. The `--api-key` flag overrides it, but command-line keys may appear in shell history or process listings. For compiler commands only, you can use `SHORTCUTY_COMPILER_TOKEN`. The CLI does not save API keys in a config file.
 
-2. **Command-line flag**: `--api-key`
-
-The CLI checks these in order: CLI flag > Environment variable.
-
-Prefer the environment variable: command-line keys may be saved in shell history
-or visible in process listings. The CLI does not save API keys in a config file.
-`~/.shortcuty/last_update_check.json` contains only an update-check timestamp.
-Categories and signing do not require an API key.
+Categories and signing require no API key.
 
 ## Usage
 
@@ -86,16 +88,7 @@ shortcuty create --sharing-url "https://www.icloud.com/shortcuts/abc123" \
   --category "Productivity"
 ```
 
-Create and immediately submit for review:
-
-```bash
-shortcuty create --sharing-url "https://www.icloud.com/shortcuts/abc123" \
-  --description "My awesome shortcut" \
-  --category "Productivity" \
-  --auto-submit
-```
-
-Additional options:
+Create with additional options and immediately submit for review:
 
 ```bash
 shortcuty create --sharing-url "https://www.icloud.com/shortcuts/abc123" \
@@ -136,11 +129,7 @@ shortcuty submit <uuid>
 
 ### Update Shortcut
 
-```bash
-shortcuty update <uuid> --description "New description"
-```
-
-You can update multiple fields at once:
+Update one or more fields:
 
 ```bash
 shortcuty update <uuid> \
@@ -192,19 +181,18 @@ shortcuty sign "My Shortcut.shortcut" --compatibility
 ```
 
 Sign an unsigned `.shortcut` file with the [Shortcuty signing service](https://sign.shortcuty.app).
-No API key is required. The signed file is saved in the current directory using
-the server's suggested filename.
+By default, the signed file is saved in the current directory using the server's suggested filename.
 
 | Option | Purpose |
 |---|---|
 | `--output PATH`, `-o PATH` | Choose an output path; its parent directory must exist. |
-| `--compatibility` | Opt in to lowering the declared minimum client version for signing; input limit: 1 MiB. |
+| `--compatibility` | Explicitly request a lower declared minimum client version. The current CLI limits this option to 1 MiB of unsigned input. |
 | `--force` | Allow overwriting the output file. |
 | `--timeout SECONDS` | Signing read timeout; default: **300 seconds**. |
 
-Strict signing is the default. Compatibility mode sends `?compatibility=true` only when explicitly requested. It accepts up to 1 MiB (1,048,576 bytes) of unsigned workflow data and does not convert actions or guarantee runtime compatibility. The original file is uploaded unchanged. Warnings go to stderr, including with `--json`. Signing is never automatically retried in compatibility mode after a strict failure.
+Without `--compatibility`, the CLI uses the signing service's default behavior; it does not explicitly disable compatibility processing. Compatibility processing does not convert actions or guarantee runtime compatibility. The input is uploaded unchanged, warnings go to stderr, and the CLI does not automatically retry signing in another mode.
 
-Both modes retain streaming transfers, AEA1, length and checksum checks, and atomic output protection.
+The CLI streams transfers and verifies the signed file's format, length, and supplied checksums before saving it atomically.
 
 **Overwrite warning:** `--force` can replace an existing file, including the input.
 
@@ -212,8 +200,6 @@ See the [Signing API documentation](https://github.com/Shortcuty/Signing-Server-
 for API details.
 
 ### Check for Updates
-
-Check if a newer version of the CLI is available:
 
 ```bash
 shortcuty check-updates
@@ -266,21 +252,15 @@ shortcuty --no-check-updates list
 Automatic checks run after successful human-readable Creator commands. Help,
 version, JSON output, and signing skip them. Notifications go to stderr.
 
-## JSON Output
+### JSON Output
 
-Add `--json` flag to any command for JSON output (useful for scripting):
+Use `--json` for machine-readable output:
 
 ```bash
 shortcuty --json list
 shortcuty --json get <uuid>
 shortcuty --json categories
 ```
-
-**Note:** The `--json` flag must be placed before the command name.
-
-## Getting Your API Key
-
-Visit your Account Settings on [browse.shortcuty.app](https://browse.shortcuty.app) and create an API key in the API Key Management section.
 
 ## Development and Tests
 
@@ -292,24 +272,3 @@ python -m unittest discover -v
 Tests use synthetic workflows, fake HTTP responses, and a network guard. They do
 not need an account, real API key, Apple signer, or service mutations. CI covers
 Python 3.8 and 3.12, including Windows and macOS.
-
-## Documentation
-
-For detailed API documentation, see the [Shortcuty API Documentation](https://github.com/Shortcuty/ShortcutyDocs).
-
-
-### Large projects
-
-Run the same commands for all project sizes:
-
-    shortcuty compile Main.shortcuty -o Main.shortcut
-    shortcuty check Main.shortcuty
-
-Projects that exceed the normal limits move to the background queue automatically. The CLI prints a job ID when it queues a project. If you disconnect, use it to retrieve the result or cancel the job:
-
-    shortcuty compiler-job JOB_ID -o Main.shortcut
-    shortcuty compiler-job JOB_ID --cancel
-
-The background queue has no per-job time limit. It accepts one active job per account and up to 100,000 actions, subject to memory, source-size, expansion, and output-size limits.
-
-A finished result is available for up to 15 minutes; download it promptly.
